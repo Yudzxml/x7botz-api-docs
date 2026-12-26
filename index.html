@@ -253,6 +253,34 @@
       .apply-btn { width: auto; }
     }
 
+    .field-hint {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .scheme-warn {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 13px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fdeaea;
+      border: 1px solid #f2b8b8;
+      color: #8a1f1f;
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    .scheme-warn.show { display: flex; }
+    .scheme-warn svg { flex: 0 0 auto; margin-top: 2px; }
+
+    @media (max-width: 700px) {
+      .chip { font-size: 11.5px; padding: 5px 10px; }
+    }
+
     /* ============ CATATAN ============ */
     .note {
       display: flex;
@@ -271,6 +299,7 @@
     .note svg { flex: 0 0 auto; margin-top: 2px; }
 
     .note p { margin: 0; }
+    .note p + p { margin-top: 8px; }
 
     /* ============ SWAGGER UI ============ */
     #swagger-ui { margin-top: 26px; max-width: 100%; }
@@ -328,6 +357,41 @@
       border-radius: 10px;
       box-shadow: 0 1px 4px rgba(13, 21, 34, .06);
     }
+
+    /* Blok kode respons: scroll satu arah, jangan potong kata di tengah */
+    #swagger-ui .swagger-ui .highlight-code pre,
+    #swagger-ui .swagger-ui .language-json {
+      white-space: pre !important;
+      word-break: normal !important;
+      overflow-wrap: normal !important;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    /* Swagger UI di layar kecil: path wrap, deskripsi turun baris, tabel scroll */
+    @media (max-width: 700px) {
+      #swagger-ui .swagger-ui .info .title { font-size: clamp(1.5rem, 7.5vw, 2rem); }
+      #swagger-ui .swagger-ui .wrapper { padding: 0 4px; }
+      #swagger-ui .swagger-ui .opblock-summary-control { flex-wrap: wrap; row-gap: 4px; }
+      #swagger-ui .swagger-ui .opblock-summary-path,
+      #swagger-ui .swagger-ui .opblock-summary-path__deprecated {
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: normal;
+        word-break: break-word;
+        font-size: 13px !important;
+      }
+      #swagger-ui .swagger-ui .opblock-summary-description {
+        flex-basis: 100%;
+        font-size: 12px;
+      }
+      #swagger-ui .swagger-ui table { display: block; width: 100%; overflow-x: auto; }
+    }
+
+    #swagger-ui .swagger-ui td,
+    #swagger-ui .swagger-ui th,
+    #swagger-ui .swagger-ui .markdown p,
+    #swagger-ui .swagger-ui .markdown li { overflow-wrap: anywhere; }
 
     /* ============ FOOTER ============ */
     .footer {
@@ -410,6 +474,7 @@
         <label class="field">
           <span class="field-label"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg> Base URL server bot</span>
           <input id="baseUrlInput" type="text" placeholder="https://domain-bot-kamu.com" spellcheck="false">
+          <span class="field-hint">Diisi manual oleh user &mdash; kosongkan untuk pakai server default.</span>
         </label>
         <label class="field">
           <span class="field-label"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> X-API-Key</span>
@@ -420,17 +485,28 @@
         </label>
         <button type="submit" id="applyBtn" class="apply-btn"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Terapkan</button>
       </form>
+      <div id="schemeWarn" class="scheme-warn" role="alert">
+        <svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <span>Halaman ini dibuka lewat <b>HTTPS</b> tapi Base URL bukan <code>https://</code> &mdash; browser akan <b>memblokir request</b> (mixed content) walau CORS sudah <code>*</code>. Pakai server bot yang punya domain https://.</span>
+      </div>
     </section>
 
     <!-- Catatan penting -->
     <section class="note" role="note">
       <svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-      <p>
-        Halaman ini statis dan bisa di-hosting di mana saja. Semua request <strong>Try it out</strong>
-        dikirim langsung dari browser ke <strong>Base URL</strong> di atas — pastikan domain halaman ini
-        di-allow di <code>config.api.cors.origin</code> bot. API key hanya disimpan di
-        <code>localStorage</code> browser kamu.
-      </p>
+      <div>
+        <p>
+          Halaman ini statis dan bisa di-hosting di mana saja. Semua request <strong>Try it out</strong>
+          dikirim langsung dari browser ke <strong>Base URL</strong> di atas — pastikan domain halaman ini
+          di-allow di <code>config.api.cors.origin</code> bot. API key hanya disimpan di
+          <code>localStorage</code> browser kamu.
+        </p>
+        <p>
+          <strong>Penting:</strong> bila halaman dibuka lewat <strong>HTTPS</strong> (mis. <code>*.vercel.app</code>),
+          Base URL juga wajib <code>https://</code> — request ke <code>http://</code> (termasuk raw IP) diblokir
+          browser sebagai <em>mixed content</em>, walau CORS sudah <code>*</code>.
+        </p>
+      </div>
     </section>
 
     <!-- Swagger UI -->
@@ -465,8 +541,8 @@
     var toggleEl  = document.getElementById('toggleKeyBtn');
     var swaggerEl = document.getElementById('swagger-ui');
 
-    // Nilai tersimpan di localStorage browser (sama seperti versi sebelumnya)
-    baseEl.value = localStorage.getItem('x7_api_base') || 'https://nokohost.eu.cc';
+    // Base URL diisi manual oleh user; kosong = pakai server default dari spec
+    baseEl.value = localStorage.getItem('x7_api_base') || '';
     keyEl.value  = localStorage.getItem('x7_api_key') || '';
 
     // Sisipkan Base URL pilihan user sebagai server pertama pada spec
@@ -512,6 +588,16 @@
       toggleEl.classList.toggle('is-visible', show);
       toggleEl.setAttribute('aria-label', show ? 'Sembunyikan API key' : 'Tampilkan API key');
     });
+
+    // Peringatan mixed content: halaman https + Base URL bukan https
+    var warnEl = document.getElementById('schemeWarn');
+    function updateSchemeWarn() {
+      var b = baseEl.value.trim();
+      var insecure = window.location.protocol === 'https:' && b && b.slice(0, 8).toLowerCase() !== 'https://';
+      warnEl.classList.toggle('show', insecure);
+    }
+    baseEl.addEventListener('input', updateSchemeWarn);
+    updateSchemeWarn();
 
     initSwagger(baseEl.value);
   })();

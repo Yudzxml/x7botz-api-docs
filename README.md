@@ -14,7 +14,7 @@ statis tanpa backend, siap di-hosting di Vercel / GitHub Pages / hosting apa pun
 ## Fitur halaman
 
 - **56 operasi / 42 endpoint** dalam 8 tag (Status, Jadibot, Sewabot, Premium, Expired, Plugins, Publik).
-- **Base URL bisa diganti** langsung dari halaman — default `https://nokohost.eu.cc`, tersimpan di `localStorage`.
+- **Base URL diisi manual** oleh user langsung dari halaman (tersimpan di `localStorage`); kosong = pakai server default dari spec. Ada peringatan otomatis bila halaman dibuka via HTTPS tapi Base URL bukan `https://`.
 - **X-API-Key** otomatis disisipkan ke header setiap request *Try it out*, disimpan hanya di browser kamu.
 - Responsif: nyaman dibuka dari HP maupun desktop.
 
@@ -31,6 +31,9 @@ statis tanpa backend, siap di-hosting di Vercel / GitHub Pages / hosting apa pun
   di-allow di `config.api.cors.origin` pada config bot.
 - API key tidak pernah dikirim ke pihak lain — hanya dipakai sebagai header `X-API-Key`.
 - Rate limit 30 request/menit per IP (HTTP 429 bila terlalu sering).
+- Halaman Vercel = HTTPS → Base URL juga wajib `https://`. Request ke `http://` (termasuk raw IP) diblokir
+  browser sebagai *mixed content*, walau CORS sudah `*`. Untuk bot di IP mentah, pasang reverse proxy
+  (Caddy/nginx + domain) atau Cloudflare Tunnel agar dapat HTTPS.
 
 ## Kontak
 
