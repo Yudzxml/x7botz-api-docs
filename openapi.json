@@ -1,0 +1,4355 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "X7BOTZ-MD REST API",
+    "version": "2.9.0",
+    "description": "REST API bot WhatsApp **X7BOTZ-MD** untuk integrasi website penjualan. API ini **tanpa payment gateway** — website mengatur pembayarannya sendiri, lalu memanggil API ini (misal: pembeli lunas di website → website memanggil `POST /api/jadibot`, `POST /api/sewabot`, atau `POST /api/premium`).\n\n**Autentikasi:** semua endpoint `/api/*` membutuhkan header `X-API-Key` (atau `Authorization: Bearer <key>`), sesuai `config.api.keys`. Endpoint publik (`/`, `/api/docs`, `/api/assets/*`) tanpa key.\n\n**Rate limit:** 30 request/menit per IP (sesuai `config.api.rateLimit`) → HTTP 429.\n\n**Format respons:** `{ \"success\": boolean, \"message\"?: string, \"data\"?: object, \"code\"?: string }`.",
+    "contact": {
+      "name": "YudzDev",
+      "email": "support@yydz.my.id"
+    },
+    "license": {
+      "name": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://nokohost.eu.cc",
+      "description": "Website produksi (CORS di-allow untuk domain ini)"
+    },
+    {
+      "url": "http://localhost:25000",
+      "description": "Server lokal (default config.api.port = 25000)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Status",
+      "description": "Ping, health check & statistik agregat bot."
+    },
+    {
+      "name": "Jadibot",
+      "description": "Manajemen instance jadibot: buat, pairing, start/stop, extend, hapus."
+    },
+    {
+      "name": "Jadibot - Konfigurasi",
+      "description": "Profil, settings, identitas, media, teks, payment info, paket & owner per-instance (untuk dashboard pembeli)."
+    },
+    {
+      "name": "Sewabot",
+      "description": "Sewa bot ke grup WhatsApp: aktifkan, perpanjang, cek & hapus."
+    },
+    {
+      "name": "Premium",
+      "description": "User premium: aktifkan (termasuk bulk), perpanjang, cek & hapus."
+    },
+    {
+      "name": "Expired",
+      "description": "Daftar layanan yang segera/ sudah expired."
+    },
+    {
+      "name": "Plugins",
+      "description": "Daftar & detail plugin bot. Upload/hapus butuh X-Owner-Token."
+    },
+    {
+      "name": "Publik",
+      "description": "Endpoint tanpa API key: ringkasan docs & aset media."
+    }
+  ],
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API key dari config.api.keys. Alternatif: Authorization: Bearer <key>."
+      },
+      "OwnerToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Owner-Token",
+        "description": "Owner token dari config.api.ownerToken — khusus endpoint upload/hapus plugin."
+      }
+    },
+    "parameters": {
+      "NumberQuery": {
+        "name": "number",
+        "in": "query",
+        "required": true,
+        "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+        "schema": {
+          "type": "string",
+          "pattern": "^628[0-9]{7,15}$",
+          "example": "6281234567890"
+        }
+      },
+      "InstanceQuery": {
+        "name": "instance",
+        "in": "query",
+        "required": false,
+        "description": "Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.",
+        "schema": {
+          "type": "string",
+          "pattern": "^628[0-9]{7,15}$",
+          "example": "6285184112705"
+        }
+      },
+      "GroupQuery": {
+        "name": "group",
+        "in": "query",
+        "required": true,
+        "description": "JID grup (120363xxx@g.us), ID grup, atau link invite (https://chat.whatsapp.com/xxx).",
+        "schema": {
+          "type": "string",
+          "example": "120363012345678901@g.us"
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "API key tidak valid / tidak dikirim.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "message": "API key tidak valid (header X-API-Key wajib).",
+              "code": "INVALID_API_KEY"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Terlalu banyak permintaan (rate limit per IP).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "message": "Terlalu banyak permintaan. Coba lagi nanti.",
+              "code": "RATE_LIMITED"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Data / endpoint tidak ditemukan.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "message": "Jadibot +628xxx tidak ditemukan.",
+              "code": "NOT_FOUND"
+            }
+          }
+        }
+      },
+      "Validation": {
+        "description": "Body / query tidak valid.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "message": "Field \"number\" wajib (format 628xxxxxxxxxx).",
+              "code": "VALIDATION"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Success": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "OK"
+          },
+          "data": {
+            "type": "object",
+            "description": "Payload respons (bervariasi per endpoint)."
+          }
+        },
+        "required": [
+          "success"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "example": "NOT_FOUND"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ]
+      },
+      "Package": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "1 Bulan"
+          },
+          "price": {
+            "type": "number",
+            "example": 30000,
+            "description": "Harga dalam Rupiah."
+          },
+          "days": {
+            "type": "integer",
+            "example": 30
+          }
+        },
+        "required": [
+          "name",
+          "price",
+          "days"
+        ]
+      },
+      "JadibotDetail": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "example": "6281234567890"
+          },
+          "botname": {
+            "type": "string",
+            "nullable": true,
+            "example": "BOT KU"
+          },
+          "package": {
+            "type": "string",
+            "example": "WEBSITE"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "pending_pairing",
+              "pairing_failed",
+              "stopped",
+              "expired",
+              "banned"
+            ],
+            "example": "active"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "activation": {
+            "type": "string",
+            "nullable": true,
+            "example": "website"
+          },
+          "start": {
+            "type": "integer",
+            "description": "Epoch milliseconds.",
+            "example": 1766702400000
+          },
+          "expired": {
+            "type": "integer",
+            "example": 1769294400000
+          },
+          "expiredHuman": {
+            "type": "string",
+            "example": "26 Des 2026 00.00"
+          },
+          "expiredInDays": {
+            "type": "integer",
+            "example": 30
+          },
+          "expiredInSeconds": {
+            "type": "integer",
+            "example": 2592000
+          },
+          "messages": {
+            "type": "integer",
+            "example": 128
+          },
+          "pairingAttempts": {
+            "type": "integer",
+            "example": 0
+          },
+          "pairingCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Hanya terisi saat status pending_pairing.",
+            "example": "ABCD-1234"
+          },
+          "pairingFailureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "stopReason": {
+            "type": "string",
+            "nullable": true,
+            "example": "website"
+          }
+        }
+      },
+      "SewaDetail": {
+        "type": "object",
+        "properties": {
+          "groupJid": {
+            "type": "string",
+            "example": "120363012345678901@g.us"
+          },
+          "groupName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Grup Saya"
+          },
+          "start": {
+            "type": "string",
+            "description": "ISO date."
+          },
+          "expired": {
+            "type": "integer",
+            "description": "Epoch milliseconds."
+          },
+          "expiredHuman": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "remainingDays": {
+            "type": "integer"
+          },
+          "remainingSeconds": {
+            "type": "integer"
+          },
+          "instance": {
+            "type": "string",
+            "example": "main"
+          }
+        }
+      },
+      "PremiumDetail": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "example": "6281234567890"
+          },
+          "jid": {
+            "type": "string",
+            "example": "6281234567890@s.whatsapp.net"
+          },
+          "expired": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Epoch milliseconds."
+          },
+          "expiredHuman": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "remainingDays": {
+            "type": "integer"
+          },
+          "remainingSeconds": {
+            "type": "integer"
+          },
+          "instance": {
+            "type": "string",
+            "example": "main"
+          }
+        }
+      },
+      "PluginInfo": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "ping"
+          },
+          "category": {
+            "type": "string",
+            "example": "main"
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "ping"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "isSuperOwner": {
+            "type": "boolean"
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "allowJadibotOwner": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "Publik"
+        ],
+        "summary": "Ringkasan dokumentasi API (JSON)",
+        "description": "Versi ringkas daftar endpoint. Tanpa API key.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/docs": {
+      "get": {
+        "tags": [
+          "Publik"
+        ],
+        "summary": "Ringkasan dokumentasi API (JSON)",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": [
+          "Publik"
+        ],
+        "summary": "Spesifikasi OpenAPI 3.0.3 (dokumen ini)",
+        "description": "Spesifikasi OpenAPI lengkap — bisa dipakai Swagger UI / Postman / code generator. Tanpa API key.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Dokumen OpenAPI JSON."
+          }
+        }
+      }
+    },
+    "/api/assets/{number}/{file}": {
+      "get": {
+        "tags": [
+          "Publik"
+        ],
+        "summary": "Aset media jadibot (gambar/audio)",
+        "description": "File media (thumbnail, welcome, audio, dll) hasil upload via `POST /api/jadibot/media`. Nama file diacak. Publik tanpa key agar bisa dipakai langsung di `<img>`/`<audio>` dashboard.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "6281234567890"
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "lk3j1x-a1b2c3d4e5f6.jpg"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File media (image/jpeg, image/png, audio/mpeg, dll)."
+          },
+          "404": {
+            "description": "File tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Endpoint tidak ditemukan.",
+                  "code": "NOT_FOUND"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ping": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Ping / heartbeat",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "pong": true,
+                    "uptime": 3600,
+                    "timestamp": 1766712000000
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Health check lengkap bot & server",
+        "description": "Status koneksi bot utama, statistik jadibot, jumlah sewa & premium, health database, memori proses, dan info sistem.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "bot": "X7BOTZ - MD V2.1",
+                    "version": "2.9.0",
+                    "mainBotConnected": true,
+                    "maintenance": false,
+                    "jadibot": {
+                      "total": 12,
+                      "active": 10,
+                      "pendingPairing": 1,
+                      "stopped": 1
+                    },
+                    "sewabot": {
+                      "total": 34,
+                      "expired": 2
+                    },
+                    "premium": {
+                      "total": 51,
+                      "expired": 5
+                    },
+                    "database": {
+                      "type": "json",
+                      "healthy": true,
+                      "degraded": false
+                    },
+                    "memory": {
+                      "rss": "512MB",
+                      "heapUsed": "180MB"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Statistik agregat (jadibot, sewa, premium, pesan)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "jadibot": {
+                      "total": 12,
+                      "active": 10,
+                      "maxInstances": 50
+                    },
+                    "sewabot": {
+                      "total": 34,
+                      "expired": 2
+                    },
+                    "premium": {
+                      "total": 51,
+                      "expired": 5
+                    },
+                    "packages": {
+                      "WEBSITE": 8,
+                      "1 Bulan": 4
+                    },
+                    "messages": {
+                      "jadibot": 98213
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jadibot/list": {
+      "get": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Daftar semua jadibot",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "total": 2,
+                    "jadibots": [
+                      {
+                        "number": "6281234567890",
+                        "status": "active",
+                        "online": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jadibot/check": {
+      "get": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Validasi nomor untuk form pendaftaran website",
+        "description": "Panggil SEBELUM `POST /api/jadibot` untuk mengetahui apakah nomor bisa didaftarkan (format valid, belum terdaftar, slot tersedia, server online).",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "valid": true,
+                    "registered": false,
+                    "canCreate": true,
+                    "reason": null,
+                    "slot": {
+                      "used": 12,
+                      "max": 50
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jadibot/status": {
+      "get": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Status 1 bot / ringkasan semua bot",
+        "description": "Tanpa `?number=` → ringkasan (stats + slot). Dengan `?number=` → detail bot termasuk status pairing (kode pairing, kedaluwarsa kode, percobaan).",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "status": "pending_pairing",
+                    "pairingCode": "ABCD-1234",
+                    "pairing": {
+                      "status": "pending_pairing",
+                      "codeExpiresAt": 1766712090000,
+                      "codeExpired": false,
+                      "attempts": 1,
+                      "maxAttempts": 5
+                    },
+                    "serverOnline": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot": {
+      "post": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Buat jadibot baru (setelah pembeli lunas di website)",
+        "description": "Membuat instance jadibot + mengembalikan kode pairing untuk dimasukkan di WhatsApp. Panggil `GET /api/jadibot/check` dulu untuk validasi nomor. Slot penuh → 409, bot utama offline → 503.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "default": 30,
+                    "example": 30,
+                    "description": "Durasi hari. 1–3650 (3650 ≈ permanen)."
+                  },
+                  "package": {
+                    "type": "string",
+                    "description": "Nama paket (label bebas).",
+                    "example": "1 Bulan"
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "days": 30,
+                "package": "1 Bulan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Jadibot dibuat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "message": "Jadibot +6281234567890 dibuat (30 hari). Masukkan kode pairing di WhatsApp (berlaku ±60 detik).",
+                  "data": {
+                    "number": "6281234567890",
+                    "package": "1 Bulan",
+                    "days": 30,
+                    "status": "pending_pairing",
+                    "expired": 1769294400000,
+                    "pairingCode": "ABCD-1234",
+                    "pairingSteps": [
+                      "Buka WhatsApp di nomor bot",
+                      "Menu > Perangkat Tertaut > Tautkan dengan Nomor Telepon",
+                      "Masukkan kode pairing"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nomor tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Field \"number\" wajib (nomor WA yang mau jadi bot, format 628xxxxxxxxxx).",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Slot jadibot penuh.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Slot jadibot penuh (maksimal 50).",
+                  "code": "SLOT_FULL"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "Fitur nonaktif / server bot offline.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Fitur jadibot sedang nonaktif.",
+                  "code": "FEATURE_DISABLED"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Hapus jadibot permanen",
+        "description": "Menghapus instance + session + aset. Data bisnis diarsipkan sesuai retention. Body boleh JSON.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "message": "Jadibot +6281234567890 dihapus permanen (data bisnis diarsipkan sesuai retention).",
+                  "data": {
+                    "number": "6281234567890",
+                    "deleted": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/extend": {
+      "post": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Perpanjang masa aktif jadibot",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "default": 30,
+                    "example": 30,
+                    "description": "Durasi hari. 1–3650 (3650 ≈ permanen)."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "days": 30
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "message": "Masa aktif +6281234567890 diperpanjang 30 hari.",
+                  "data": {
+                    "number": "6281234567890",
+                    "status": "active",
+                    "expired": 1771886400000,
+                    "expiredInDays": 60
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/pairing": {
+      "post": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Reset & minta kode pairing baru",
+        "description": "Menghapus session lama instance lalu membuat kode pairing baru (re-pair).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "status": "pending_pairing",
+                    "pairingCode": "ABCD-1234",
+                    "expiresAt": 1766712090000
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/start": {
+      "post": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Jalankan instance bot",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "status": "pending_pairing",
+                    "pairingCode": "ABCD-1234"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/stop": {
+      "post": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Hentikan instance bot (masa aktif tetap jalan)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "status": "stopped",
+                    "expired": 1769294400000
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/restart": {
+      "post": {
+        "tags": [
+          "Jadibot"
+        ],
+        "summary": "Restart instance (stop + start force)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "status": "pending_pairing",
+                    "pairingCode": "ABCD-1234"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/profile": {
+      "get": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Profil & konfigurasi lengkap 1 bot",
+        "description": "Identitas, settings, mode, kredensial (ter-mask), runtime, pairing & statistik. Untuk dashboard pembeli.",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "identity": {
+                      "botname": "BOT KU",
+                      "ownername": "Budi",
+                      "storename": "Budi Store"
+                    },
+                    "settings": {
+                      "autoRead": true,
+                      "anticall": true
+                    },
+                    "mode": "public",
+                    "credentials": {
+                      "cpanel": {
+                        "BASE": "https://panel.example.com"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/settings": {
+      "get": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Baca semua pengaturan per-instance",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "settings": {
+                      "autoRead": true,
+                      "anticall": true,
+                      "prefix": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Ubah pengaturan per-instance",
+        "description": "Hanya key whitelisted: `autoRead, autoswview, anticall, markOnlineOnConnect, isRamadhan` (boolean), `botDestination` (group/private/both), `prefix` (boolean), `prefix_custom` (array karakter), `idch` (ID/link saluran), `sewabot` `{enabled, packages[], bonusPremiumMinDays}`, `premium` `{enabled, packages[]}`, `payment` `{QRIS, DANA, GOPAY, ...}` metode bebas, `thumbnail` (media), `mess` & `singlemess` (teks). Kirim `null` untuk reset ke config global.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "settings"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "settings": {
+                    "type": "object",
+                    "description": "Key whitelisted; nilai null = reset ke config global.",
+                    "example": {
+                      "autoRead": true,
+                      "anticall": false,
+                      "botDestination": "both"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "settings": {
+                  "autoRead": true,
+                  "anticall": false
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "settings": {
+                      "autoRead": true,
+                      "anticall": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/identity": {
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Ubah identitas bot (nama, bio, packname, dll)",
+        "description": "Nama/bio langsung diterapkan bila bot online. `null` = reset ke default.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "identity"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "identity": {
+                    "type": "object",
+                    "properties": {
+                      "botname": {
+                        "type": "string",
+                        "example": "BOT KU"
+                      },
+                      "ownername": {
+                        "type": "string",
+                        "example": "Budi"
+                      },
+                      "packname": {
+                        "type": "string"
+                      },
+                      "storename": {
+                        "type": "string"
+                      },
+                      "bio": {
+                        "type": "string"
+                      },
+                      "author": {
+                        "type": "string"
+                      },
+                      "links": {
+                        "type": "object",
+                        "properties": {
+                          "group": {
+                            "type": "string"
+                          },
+                          "website": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "identity": {
+                  "botname": "BOT KU",
+                  "bio": "Bot sewa murah"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "identity": {
+                      "botname": "BOT KU",
+                      "bio": "Bot sewa murah"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/mode": {
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Set mode public / self",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "mode"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "self"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "mode": "self"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "mode": "self"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/profile-picture": {
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Ganti foto profil bot",
+        "description": "Sumber gambar: `imageUrl` (http/https, maks 5MB, content-type harus image/*) ATAU `imageBase64` (base64 / data-URI).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "imageUrl": {
+                    "type": "string",
+                    "example": "https://cdn.example.com/foto.jpg"
+                  },
+                  "imageBase64": {
+                    "type": "string",
+                    "description": "Base64 / data-URI. Diutamakan bila keduanya dikirim."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "imageUrl": "https://cdn.example.com/foto.jpg"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "sizeKB": 88
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/credentials": {
+      "get": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Baca kredensial bot (ter-MASK)",
+        "description": "Nilai sensitif selalu disamarkan (PLTA → `xxxx****xx`).",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "credentials": {
+                      "cpanel": {
+                        "BASE": "https://panel.example.com",
+                        "PLTA": "ptla****zx"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Simpan kredensial bot (kategori: cpanel)",
+        "description": "Kategori `cpanel` — dipakai command `.createserver`/`.panel` milik bot itu. `null` menghapus kategori. Tidak ada fitur pembayaran di API ini; nilai tidak pernah ditampilkan utuh (selalu di-mask).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "credentials"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "credentials": {
+                    "type": "object",
+                    "properties": {
+                      "cpanel": {
+                        "type": "object",
+                        "nullable": true,
+                        "description": "Kirim null untuk menghapus.",
+                        "properties": {
+                          "BASE": {
+                            "type": "string",
+                            "example": "https://panel.example.com"
+                          },
+                          "PLTA": {
+                            "type": "string",
+                            "example": "ptla_xxxxxx"
+                          },
+                          "NODEJS": {
+                            "type": "object",
+                            "properties": {
+                              "NESTID": {
+                                "type": "integer",
+                                "example": 5
+                              },
+                              "EGGID": {
+                                "type": "integer",
+                                "example": 15
+                              }
+                            }
+                          },
+                          "PYTHON": {
+                            "type": "object",
+                            "properties": {
+                              "NESTID": {
+                                "type": "integer",
+                                "example": 6
+                              },
+                              "EGGID": {
+                                "type": "integer",
+                                "example": 16
+                              }
+                            }
+                          },
+                          "LISTPANEL": {
+                            "type": "array",
+                            "description": "Pricelist RAM milik instance.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "ram": {
+                                  "type": "integer"
+                                },
+                                "disk": {
+                                  "type": "integer"
+                                },
+                                "cpu": {
+                                  "type": "integer"
+                                },
+                                "price": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "required": [
+                          "BASE",
+                          "PLTA"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "credentials": {
+                  "cpanel": {
+                    "BASE": "https://panel.example.com",
+                    "PLTA": "ptla_secret"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "credentials": {
+                      "cpanel": {
+                        "BASE": "https://panel.example.com",
+                        "PLTA": "ptla****et"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/messages": {
+      "get": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Baca teks bot per-instance (mess & singlemess)",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "mess": {
+                      "payment": "Teks bayar custom"
+                    },
+                    "singlemess": {
+                      "open_grub": "Grup dibuka"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Ganti teks bot per-instance",
+        "description": "Key `mess`/`singlemess` bebas (welcome, payment, wait, error, owner, open_grub, close_grub, dll). `null` pada key = reset.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "messages"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "messages": {
+                    "type": "object",
+                    "properties": {
+                      "mess": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "singlemess": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "messages": {
+                  "mess": {
+                    "payment": "Transfer ke DANA 0812xxx"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "mess": {
+                      "payment": "Transfer ke DANA 0812xxx"
+                    },
+                    "singlemess": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Reset teks bot ke default",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mess",
+                "singlemess"
+              ]
+            },
+            "description": "Reset sebagian. Kosong = reset semua."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "reset": "all"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/media": {
+      "get": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Baca media/thumbnail bot (per-instance)",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "media": {
+                      "welcome": "https://bot.example.com/api/assets/6281234567890/lk3j1x-a1b2.jpg",
+                      "imagemenu": [
+                        "https://..."
+                      ],
+                      "audio": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Ganti media/thumbnail/audio bot",
+        "description": "Key scalar: `welcome, register, game_over, start_game, timeout_game`. Key array (maks 20): `imagereply, imagemenu, audio`. Nilai tiap item: URL http(s) langsung, base64, data-URI, atau `{url}` / `{base64}`. Base64/data-URI otomatis diupload ke server bot → menjadi URL `/api/assets/...`. Nilai `\"\"` menghapus key. Gambar maks ~5MB, audio/video maks 10MB.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "media"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "media": {
+                    "type": "object",
+                    "description": "Key diizinkan: welcome, register, game_over, start_game, timeout_game, imagereply, imagemenu, audio.",
+                    "example": {
+                      "welcome": "https://cdn.example.com/welcome.jpg",
+                      "audio": [
+                        "https://cdn.example.com/sfx.mp3"
+                      ]
+                    }
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "media": {
+                  "welcome": "https://cdn.example.com/welcome.jpg"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "media": {
+                      "welcome": "https://cdn.example.com/welcome.jpg"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Reset semua media bot ke default",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/payment": {
+      "get": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Baca info pembayaran MANUAL bot (QRIS/DANA/GOPAY/dll)",
+        "description": "settings.payment milik instance — dipakai command addpay/listpay & tampilan store bot. Ini bukan payment gateway.",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "payment": {
+                      "QRIS": "https://cdn.example.com/qris.png",
+                      "DANA": "08123456789"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Ganti info pembayaran manual bot",
+        "description": "Nama metode bebas (QRIS, DANA, GOPAY, MANDIRI, ...). Nilai `\"\"` menghapus metode itu.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "payment"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "payment": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "payment": {
+                  "QRIS": "https://cdn.example.com/qris.png",
+                  "DANA": "08123456789"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "payment": {
+                      "QRIS": "https://cdn.example.com/qris.png",
+                      "DANA": "08123456789"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Reset info pembayaran bot",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/packages": {
+      "get": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Baca paket sewabot & premium milik instance",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "sewabot": {
+                      "enabled": true,
+                      "packages": [
+                        {
+                          "name": "1 Bulan",
+                          "price": 10000,
+                          "days": 30
+                        }
+                      ]
+                    },
+                    "premium": {
+                      "enabled": true,
+                      "packages": [
+                        {
+                          "name": "1 Bulan",
+                          "price": 5000,
+                          "days": 30
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Set paket sewabot / premium milik instance",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "type",
+                  "packages"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "sewabot",
+                      "premium"
+                    ]
+                  },
+                  "packages": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Package"
+                    }
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "bonusPremiumMinDays": {
+                    "type": "integer",
+                    "description": "Khusus sewabot: minimal hari sewa untuk bonus premium."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "type": "premium",
+                "packages": [
+                  {
+                    "name": "1 Bulan",
+                    "price": 5000,
+                    "days": 30
+                  }
+                ],
+                "enabled": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "premium": {
+                      "enabled": true,
+                      "packages": [
+                        {
+                          "name": "1 Bulan",
+                          "price": 5000,
+                          "days": 30
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/jadibot/owners": {
+      "get": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Baca daftar owner bot",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "ownerJid": "6281234567890@s.whatsapp.net",
+                    "owners": [
+                      "6281234567890"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Jadibot - Konfigurasi"
+        ],
+        "summary": "Tambah / hapus owner bot",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "owner"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx)."
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "add",
+                      "remove"
+                    ],
+                    "default": "add"
+                  },
+                  "owner": {
+                    "type": "string",
+                    "example": "6289876543210",
+                    "description": "Format 628xxx (7–15 digit)."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "action": "add",
+                "owner": "6289876543210"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "owners": [
+                      "6281234567890",
+                      "6289876543210"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sewabot/list": {
+      "get": {
+        "tags": [
+          "Sewabot"
+        ],
+        "summary": "Daftar semua sewa aktif",
+        "description": "Semua sewa bot utama, atau milik instance jadibot tertentu lewat ?instance=.",
+        "parameters": [
+          {
+            "name": "instance",
+            "in": "query",
+            "required": false,
+            "description": "Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6285184112705"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "total": 1,
+                    "instance": "main",
+                    "sewa": [
+                      {
+                        "groupJid": "120363012345678901@g.us",
+                        "groupName": "Grup Saya",
+                        "expired": 1769294400000,
+                        "remainingDays": 30,
+                        "active": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Instance tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Jadibot +628xxx tidak ditemukan.",
+                  "code": "NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sewabot/status": {
+      "get": {
+        "tags": [
+          "Sewabot"
+        ],
+        "summary": "Cek status sewa 1 grup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/GroupQuery"
+          },
+          {
+            "name": "instance",
+            "in": "query",
+            "required": false,
+            "description": "Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6285184112705"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "groupJid": "120363012345678901@g.us",
+                    "groupName": "Grup Saya",
+                    "active": true,
+                    "remainingDays": 30,
+                    "instance": "main"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Query group wajib.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Query ?group= wajib (jid grup, id grup, atau link invite).",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Sewa tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Data sewa tidak ditemukan untuk grup tersebut.",
+                  "code": "NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sewabot/packages": {
+      "get": {
+        "tags": [
+          "Sewabot"
+        ],
+        "summary": "Pricelist paket sewabot",
+        "description": "Paket dari config global, atau milik instance jadibot lewat ?instance=.",
+        "parameters": [
+          {
+            "name": "instance",
+            "in": "query",
+            "required": false,
+            "description": "Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6285184112705"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "instance": "main",
+                    "enabled": true,
+                    "bonusPremiumMinDays": 30,
+                    "packages": [
+                      {
+                        "name": "1 Bulan",
+                        "price": 10000,
+                        "days": 30
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Instance tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Jadibot +628xxx tidak ditemukan.",
+                  "code": "NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sewabot": {
+      "post": {
+        "tags": [
+          "Sewabot"
+        ],
+        "summary": "Aktifkan sewa bot untuk grup (setelah lunas di website)",
+        "description": "Butuh `groupLink` (https://chat.whatsapp.com/xxx) ATAU `groupJid` (120363xxx@g.us). Bila via link dan bot belum join, bot otomatis join grup. `instance` = nomor jadibot untuk sewa di bot itu.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "days"
+                ],
+                "properties": {
+                  "groupLink": {
+                    "type": "string",
+                    "example": "https://chat.whatsapp.com/AbCdEfGhIjKlMnOp"
+                  },
+                  "groupJid": {
+                    "type": "string",
+                    "example": "120363012345678901@g.us"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "default": 30,
+                    "example": 30,
+                    "description": "Durasi hari. 1–3650 (3650 ≈ permanen)."
+                  },
+                  "instance": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor bot jadibot (opsional) — sewa dicatat di bot itu."
+                  }
+                }
+              },
+              "example": {
+                "groupLink": "https://chat.whatsapp.com/AbCdEfGhIjKlMnOp",
+                "days": 30
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sewa aktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "message": "Sewabot aktif 30 hari untuk grup Grup Saya.",
+                  "data": {
+                    "groupJid": "120363012345678901@g.us",
+                    "groupName": "Grup Saya",
+                    "expired": 1769294400000,
+                    "active": true,
+                    "remainingDays": 30,
+                    "instance": "main",
+                    "botJoined": true,
+                    "days": 30
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Grup tidak dikenali.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Gagal mengenali grup dari input. Pastikan link/jid valid dan bot punya akses.",
+                  "code": "GROUP_UNRESOLVED"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "Fitur sewabot nonaktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Fitur sewabot sedang nonaktif.",
+                  "code": "FEATURE_DISABLED"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sewabot"
+        ],
+        "summary": "Hapus sewa grup (opsional: bot keluar grup)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "group"
+                ],
+                "properties": {
+                  "group": {
+                    "type": "string",
+                    "description": "JID grup (120363xxx@g.us).",
+                    "example": "120363012345678901@g.us"
+                  },
+                  "leave": {
+                    "type": "boolean",
+                    "description": "true = bot juga keluar dari grup.",
+                    "example": false
+                  },
+                  "instance": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor bot jadibot (opsional)."
+                  }
+                }
+              },
+              "example": {
+                "group": "120363012345678901@g.us",
+                "leave": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "groupJid": "120363012345678901@g.us",
+                    "deleted": true,
+                    "botLeftGroup": true,
+                    "instance": "main"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Format grup tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Format grup tidak valid (harus 1203xxx@g.us).",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sewabot/extend": {
+      "post": {
+        "tags": [
+          "Sewabot"
+        ],
+        "summary": "Perpanjang masa sewa grup",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "days"
+                ],
+                "properties": {
+                  "groupLink": {
+                    "type": "string",
+                    "example": "https://chat.whatsapp.com/AbCdEfGhIjKlMnOp"
+                  },
+                  "groupJid": {
+                    "type": "string",
+                    "example": "120363012345678901@g.us"
+                  },
+                  "group": {
+                    "type": "string",
+                    "description": "JID / id grup / link."
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "default": 30,
+                    "example": 30,
+                    "description": "Durasi hari. 1–3650 (3650 ≈ permanen)."
+                  },
+                  "instance": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor bot jadibot (opsional)."
+                  }
+                }
+              },
+              "example": {
+                "groupJid": "120363012345678901@g.us",
+                "days": 30
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "groupJid": "120363012345678901@g.us",
+                    "active": true,
+                    "remainingDays": 60,
+                    "instance": "main"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Grup tidak dikenali.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Gagal mengenali grup. Kirim \"groupJid\" (1203xxx@g.us) atau \"groupLink\" valid.",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/premium/list": {
+      "get": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Daftar semua user premium",
+        "parameters": [
+          {
+            "name": "instance",
+            "in": "query",
+            "required": false,
+            "description": "Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6285184112705"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "total": 2,
+                    "instance": "main",
+                    "premium": [
+                      {
+                        "id": "6281234567890@s.whatsapp.net",
+                        "expired": 1769294400000,
+                        "status": "active"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Instance tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Jadibot +628xxx tidak ditemukan.",
+                  "code": "NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/premium/status": {
+      "get": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Cek status premium 1 nomor",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "description": "Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6281234567890"
+            }
+          },
+          {
+            "name": "instance",
+            "in": "query",
+            "required": false,
+            "description": "Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6285184112705"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "active": true,
+                    "expired": 1769294400000,
+                    "remainingDays": 30,
+                    "instance": "main"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nomor wajib.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Query ?number= wajib (format 628xxxxxxxxxx).",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/premium/packages": {
+      "get": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Pricelist paket premium",
+        "parameters": [
+          {
+            "name": "instance",
+            "in": "query",
+            "required": false,
+            "description": "Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.",
+            "schema": {
+              "type": "string",
+              "pattern": "^628[0-9]{7,15}$",
+              "example": "6285184112705"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "instance": "main",
+                    "enabled": true,
+                    "packages": [
+                      {
+                        "name": "1 Bulan",
+                        "price": 5000,
+                        "days": 30
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Instance tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Jadibot +628xxx tidak ditemukan.",
+                  "code": "NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/premium": {
+      "post": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Aktifkan premium untuk 1 nomor (setelah lunas di website)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp user yang dijadikan premium."
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "default": 30,
+                    "example": 30,
+                    "description": "Durasi hari. 1–3650 (3650 ≈ permanen)."
+                  },
+                  "instance": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor bot jadibot (opsional) — premium dicatat di bot itu."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "days": 30
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Premium aktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "message": "Premium +6281234567890 aktif 30 hari.",
+                  "data": {
+                    "number": "6281234567890",
+                    "active": true,
+                    "expired": 1769294400000,
+                    "remainingDays": 30,
+                    "instance": "main",
+                    "days": 30
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nomor tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Field \"number\" wajib (format 628xxxxxxxxxx).",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Hapus premium user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp user."
+                  },
+                  "instance": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor bot jadibot (opsional)."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "deleted": true,
+                    "instance": "main"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nomor tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Body butuh \"number\" (format 628xxx).",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Premium tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Premium +6281234567890 tidak ditemukan. Buat dulu lewat POST /api/premium.",
+                  "code": "NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/premium/bulk": {
+      "post": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Aktifkan premium massal (maks 100 nomor)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "numbers"
+                ],
+                "properties": {
+                  "numbers": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string",
+                      "example": "6281234567890"
+                    }
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "default": 30,
+                    "example": 30,
+                    "description": "Durasi hari. 1–3650 (3650 ≈ permanen)."
+                  },
+                  "instance": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor bot jadibot (opsional)."
+                  }
+                }
+              },
+              "example": {
+                "numbers": [
+                  "6281234567890",
+                  "6289876543210"
+                ],
+                "days": 30
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "days": 30,
+                    "addedCount": 2,
+                    "added": [
+                      "6281234567890",
+                      "6289876543210"
+                    ],
+                    "skipped": [],
+                    "instance": "main"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "numbers kosong / lebih dari 100.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Body butuh \"numbers\" (array nomor 628xxx, maks 100 per request).",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/premium/extend": {
+      "post": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Perpanjang premium user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor WhatsApp user."
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "default": 30,
+                    "example": 30,
+                    "description": "Durasi hari. 1–3650 (3650 ≈ permanen)."
+                  },
+                  "instance": {
+                    "type": "string",
+                    "pattern": "^628[0-9]{7,15}$",
+                    "example": "6281234567890",
+                    "description": "Nomor bot jadibot (opsional)."
+                  }
+                }
+              },
+              "example": {
+                "number": "6281234567890",
+                "days": 30
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "6281234567890",
+                    "active": true,
+                    "remainingDays": 60,
+                    "instance": "main"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nomor tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Field \"number\" wajib (format 628xxxxxxxxxx).",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Premium belum ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Premium +6281234567890 tidak ditemukan. Buat dulu lewat POST /api/premium.",
+                  "code": "NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/expired": {
+      "get": {
+        "tags": [
+          "Expired"
+        ],
+        "summary": "Daftar layanan yang segera / sudah expired",
+        "description": "Filter jadibot / sewabot / premium yang expired dalam `days` hari ke depan. `remainingDays <= 0` berarti sudah expired — cocok untuk halaman pengingat perpanjangan.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "jadibot",
+                "sewabot",
+                "premium"
+              ]
+            },
+            "description": "Kosong = semua tipe."
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 365,
+              "default": 7
+            },
+            "description": "Jendela hari ke depan."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "windowDays": 7,
+                    "meaning": "remainingDays <= 0 berarti sudah expired; 1-7 berarti segera habis.",
+                    "total": 2,
+                    "jadibot": [
+                      {
+                        "number": "6281234567890",
+                        "package": "1 Bulan",
+                        "status": "active",
+                        "remainingDays": 3
+                      }
+                    ],
+                    "sewabot": [
+                      {
+                        "groupJid": "120363012345678901@g.us",
+                        "groupName": "Grup Saya",
+                        "remainingDays": 0
+                      }
+                    ],
+                    "premium": [
+                      {
+                        "number": "6281111111111",
+                        "remainingDays": 5
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tipe tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Query ?type= hanya boleh: jadibot, sewabot, atau premium.",
+                  "code": "VALIDATION"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/plugins/list": {
+      "get": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Daftar semua plugin bot",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "total": 300,
+                    "plugins": [
+                      {
+                        "name": "ping",
+                        "category": "main",
+                        "commands": [
+                          "ping"
+                        ],
+                        "isOwner": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/plugins/{name}": {
+      "get": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Detail 1 plugin",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "ping",
+            "description": "Nama plugin (lowercase)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "name": "ping",
+                    "category": "main",
+                    "commands": [
+                      "ping"
+                    ],
+                    "description": "Cek latency",
+                    "isOwner": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Plugin tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Plugin tidak ditemukan",
+                  "code": "NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/plugins": {
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Upload plugin baru (khusus owner)",
+        "description": "Butuh header `X-Owner-Token` = config.api.ownerToken. Kode plugin di-scan: beberapa pattern terlarang (child_process, process.exit, akses config.apikey.key, config.cpanel.PLTA) otomatis ditolak.",
+        "security": [
+          {
+            "ApiKeyAuth": [],
+            "OwnerToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "category",
+                  "name",
+                  "code"
+                ],
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "example": "main",
+                    "description": "Folder kategori plugin, mis. main, tools, store."
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "mycommand"
+                  },
+                  "code": {
+                    "type": "string",
+                    "example": "module.exports = { name: \"mycommand\", commands: [\"mycommand\"], async execute({ m }) { m.reply(\"hai\"); } };"
+                  }
+                }
+              },
+              "example": {
+                "category": "main",
+                "name": "mycommand",
+                "code": "module.exports = { name: \"mycommand\", commands: [\"mycommand\"], async execute({ m }) { m.reply(\"hai\"); } };"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Plugin terupload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "category": "main",
+                    "name": "mycommand"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body / upload gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Body butuh { category, name, code }",
+                  "code": "UPLOAD_FAILED"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Owner token salah / belum di-set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload plugin via API dinonaktifkan. Set config.api.ownerToken & kirim via X-Owner-Token header.",
+                  "code": "FORBIDDEN"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Kode plugin ditolak.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Plugin code rejected: Pattern terlarang terdeteksi",
+                  "code": "PLUGIN_REJECTED"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Hapus plugin (khusus owner)",
+        "security": [
+          {
+            "ApiKeyAuth": [],
+            "OwnerToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "category",
+                  "name"
+                ],
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "example": "main"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "mycommand"
+                  }
+                }
+              },
+              "example": {
+                "category": "main",
+                "name": "mycommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "category": "main",
+                    "name": "mycommand"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body tidak valid / gagal hapus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Body butuh { category, name }",
+                  "code": "DELETE_FAILED"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Owner token salah / belum di-set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Forbidden",
+                  "code": "FORBIDDEN"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    }
+  }
+}
