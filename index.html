@@ -484,8 +484,10 @@
       <svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
       <p>
         Halaman ini statis dan bisa di-hosting di mana saja. Semua request <strong>Try it out</strong>
-        dikirim langsung dari browser ke <strong>Base URL</strong> di atas — pastikan domain halaman ini
-        di-allow di <code>config.api.cors.origin</code> bot. API key hanya disimpan di
+        dikirim ke <strong>Base URL</strong> di atas: yang ber-<code>https://</code> langsung ke server bot
+        (pastikan domain halaman ini di-allow di <code>config.api.cors.origin</code>), sedangkan yang
+        ber-<code>http://</code> otomatis dilewatkan lewat endpoint proxy <code>/api/proxy</code> di domain
+        situs ini supaya bebas CORS &amp; mixed content. API key hanya disimpan di
         <code>localStorage</code> browser kamu.
       </p>
     </section>
@@ -551,6 +553,14 @@
         requestInterceptor: function (req) {
           var key = localStorage.getItem('x7_api_key') || '';
           if (key) req.headers['X-API-Key'] = key;
+          // Base URL ber-http:// saat halaman dibuka via https -> otomatis
+          // dilewatkan ke endpoint proxy /api/proxy di domain situs ini
+          // (bebas CORS & mixed content, bekerja untuk bot siapa pun).
+          // Base URL ber-https:// tetap dikirim langsung ke server bot.
+          var url = req.url || '';
+          if (window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+            req.url = window.location.origin + '/api/proxy?url=' + encodeURIComponent(url);
+          }
           return req;
         }
       });
