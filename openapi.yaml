@@ -2,61 +2,66 @@ openapi: 3.0.3
 info:
   title: X7BOTZ-MD REST API
   version: 2.9.0
-  description: >-
-    REST API bot WhatsApp **X7BOTZ-MD** untuk integrasi website penjualan. API ini **tanpa payment gateway** — website
-    mengatur pembayarannya sendiri, lalu memanggil API ini (misal: pembeli lunas di website → website memanggil `POST
-    /api/jadibot`, `POST /api/sewabot`, atau `POST /api/premium`).
+  description: 'REST API bot WhatsApp **X7BOTZ-MD** untuk integrasi website penjualan.
+    API ini **tanpa payment gateway** — website mengatur pembayarannya sendiri, lalu
+    memanggil API ini (misal: pembeli lunas di website → website memanggil `POST /api/jadibot`,
+    `POST /api/sewabot`, atau `POST /api/premium`).
 
 
-    **Autentikasi:** semua endpoint `/api/*` membutuhkan header `X-API-Key` (atau `Authorization: Bearer <key>`), sesuai
-    `config.api.keys`. Endpoint publik (`/`, `/api/docs`, `/api/assets/*`) tanpa key.
+    **Autentikasi:** semua endpoint `/api/*` membutuhkan header `X-API-Key` (atau
+    `Authorization: Bearer <key>`), sesuai `config.api.keys`. Endpoint publik (`/`,
+    `/api/docs`, `/api/assets/*`) tanpa key.
 
 
-    **Rate limit:** 30 request/menit per IP (sesuai `config.api.rateLimit`) → HTTP 429.
+    **Rate limit:** 30 request/menit per IP (sesuai `config.api.rateLimit`) → HTTP
+    429.
 
 
-    **Format respons:** `{ "success": boolean, "message"?: string, "data"?: object, "code"?: string }`.
+    **Format respons:** `{ "success": boolean, "message"?: string, "data"?: object,
+    "code"?: string }`.'
   contact:
     name: YudzDev
     email: support@yydz.my.id
   license:
     name: MIT
 servers:
-  - url: https://nokohost.eu.cc
-    description: Website produksi (CORS di-allow untuk domain ini)
-  - url: http://localhost:25000
-    description: Server lokal (default config.api.port = 25000)
+- url: http://localhost:25000
+  description: Server lokal (default config.api.port = 25000) — pakai server lain?
+    isi Base URL di panel atas
 tags:
-  - name: Status
-    description: Ping, health check & statistik agregat bot.
-  - name: Jadibot
-    description: 'Manajemen instance jadibot: buat, pairing, start/stop, extend, hapus.'
-  - name: Jadibot - Konfigurasi
-    description: Profil, settings, identitas, media, teks, payment info, paket & owner per-instance (untuk dashboard pembeli).
-  - name: Sewabot
-    description: 'Sewa bot ke grup WhatsApp: aktifkan, perpanjang, cek & hapus.'
-  - name: Premium
-    description: 'User premium: aktifkan (termasuk bulk), perpanjang, cek & hapus.'
-  - name: Expired
-    description: Daftar layanan yang segera/ sudah expired.
-  - name: Plugins
-    description: Daftar & detail plugin bot. Upload/hapus butuh X-Owner-Token.
-  - name: Publik
-    description: 'Endpoint tanpa API key: ringkasan docs & aset media.'
+- name: Status
+  description: Ping, health check & statistik agregat bot.
+- name: Jadibot
+  description: 'Manajemen instance jadibot: buat, pairing, start/stop, extend, hapus.'
+- name: Jadibot - Konfigurasi
+  description: Profil, settings, identitas, media, teks, payment info, paket & owner
+    per-instance (untuk dashboard pembeli).
+- name: Sewabot
+  description: 'Sewa bot ke grup WhatsApp: aktifkan, perpanjang, cek & hapus.'
+- name: Premium
+  description: 'User premium: aktifkan (termasuk bulk), perpanjang, cek & hapus.'
+- name: Expired
+  description: Daftar layanan yang segera/ sudah expired.
+- name: Plugins
+  description: Daftar & detail plugin bot. Upload/hapus butuh X-Owner-Token.
+- name: Publik
+  description: 'Endpoint tanpa API key: ringkasan docs & aset media.'
 security:
-  - ApiKeyAuth: []
+- ApiKeyAuth: []
 components:
   securitySchemes:
     ApiKeyAuth:
       type: apiKey
       in: header
       name: X-API-Key
-      description: 'API key dari config.api.keys. Alternatif: Authorization: Bearer <key>.'
+      description: 'API key dari config.api.keys. Alternatif: Authorization: Bearer
+        <key>.'
     OwnerToken:
       type: apiKey
       in: header
       name: X-Owner-Token
-      description: Owner token dari config.api.ownerToken — khusus endpoint upload/hapus plugin.
+      description: Owner token dari config.api.ownerToken — khusus endpoint upload/hapus
+        plugin.
   parameters:
     NumberQuery:
       name: number
@@ -71,7 +76,8 @@ components:
       name: instance
       in: query
       required: false
-      description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.
+      description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik
+        instance itu; kosong = bot utama.
       schema:
         type: string
         pattern: ^628[0-9]{7,15}$
@@ -139,7 +145,7 @@ components:
           type: object
           description: Payload respons (bervariasi per endpoint).
       required:
-        - success
+      - success
     Error:
       type: object
       properties:
@@ -152,8 +158,8 @@ components:
           type: string
           example: NOT_FOUND
       required:
-        - success
-        - message
+      - success
+      - message
     Package:
       type: object
       properties:
@@ -168,9 +174,9 @@ components:
           type: integer
           example: 30
       required:
-        - name
-        - price
-        - days
+      - name
+      - price
+      - days
     JadibotDetail:
       type: object
       properties:
@@ -187,12 +193,12 @@ components:
         status:
           type: string
           enum:
-            - active
-            - pending_pairing
-            - pairing_failed
-            - stopped
-            - expired
-            - banned
+          - active
+          - pending_pairing
+          - pairing_failed
+          - stopped
+          - expired
+          - banned
           example: active
         online:
           type: boolean
@@ -300,7 +306,7 @@ components:
           items:
             type: string
           example:
-            - ping
+          - ping
         description:
           type: string
           nullable: true
@@ -314,7 +320,7 @@ paths:
   /:
     get:
       tags:
-        - Publik
+      - Publik
       summary: Ringkasan dokumentasi API (JSON)
       description: Versi ringkas daftar endpoint. Tanpa API key.
       security: []
@@ -328,7 +334,7 @@ paths:
   /api/docs:
     get:
       tags:
-        - Publik
+      - Publik
       summary: Ringkasan dokumentasi API (JSON)
       security: []
       responses:
@@ -338,38 +344,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Success'
-  /api/openapi.json:
-    get:
-      tags:
-        - Publik
-      summary: Spesifikasi OpenAPI 3.0.3 (dokumen ini)
-      description: Spesifikasi OpenAPI lengkap — bisa dipakai Swagger UI / Postman / code generator. Tanpa API key.
-      security: []
-      responses:
-        '200':
-          description: Dokumen OpenAPI JSON.
   /api/assets/{number}/{file}:
     get:
       tags:
-        - Publik
+      - Publik
       summary: Aset media jadibot (gambar/audio)
-      description: >-
-        File media (thumbnail, welcome, audio, dll) hasil upload via `POST /api/jadibot/media`. Nama file diacak. Publik
-        tanpa key agar bisa dipakai langsung di `<img>`/`<audio>` dashboard.
+      description: File media (thumbnail, welcome, audio, dll) hasil upload via `POST
+        /api/jadibot/media`. Nama file diacak. Publik tanpa key agar bisa dipakai
+        langsung di `<img>`/`<audio>` dashboard.
       security: []
       parameters:
-        - name: number
-          in: path
-          required: true
-          schema:
-            type: string
-          example: '6281234567890'
-        - name: file
-          in: path
-          required: true
-          schema:
-            type: string
-          example: lk3j1x-a1b2c3d4e5f6.jpg
+      - name: number
+        in: path
+        required: true
+        schema:
+          type: string
+        example: '6281234567890'
+      - name: file
+        in: path
+        required: true
+        schema:
+          type: string
+        example: lk3j1x-a1b2c3d4e5f6.jpg
       responses:
         '200':
           description: File media (image/jpeg, image/png, audio/mpeg, dll).
@@ -386,7 +382,7 @@ paths:
   /api/ping:
     get:
       tags:
-        - Status
+      - Status
       summary: Ping / heartbeat
       responses:
         '200':
@@ -404,11 +400,10 @@ paths:
   /api/status:
     get:
       tags:
-        - Status
+      - Status
       summary: Health check lengkap bot & server
-      description: >-
-        Status koneksi bot utama, statistik jadibot, jumlah sewa & premium, health database, memori proses, dan info
-        sistem.
+      description: Status koneksi bot utama, statistik jadibot, jumlah sewa & premium,
+        health database, memori proses, dan info sistem.
       responses:
         '200':
           description: OK
@@ -444,7 +439,7 @@ paths:
   /api/stats:
     get:
       tags:
-        - Status
+      - Status
       summary: Statistik agregat (jadibot, sewa, premium, pesan)
       responses:
         '200':
@@ -474,7 +469,7 @@ paths:
   /api/jadibot/list:
     get:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Daftar semua jadibot
       responses:
         '200':
@@ -488,26 +483,25 @@ paths:
                 data:
                   total: 2
                   jadibots:
-                    - number: '6281234567890'
-                      status: active
-                      online: true
+                  - number: '6281234567890'
+                    status: active
+                    online: true
   /api/jadibot/check:
     get:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Validasi nomor untuk form pendaftaran website
-      description: >-
-        Panggil SEBELUM `POST /api/jadibot` untuk mengetahui apakah nomor bisa didaftarkan (format valid, belum
-        terdaftar, slot tersedia, server online).
+      description: Panggil SEBELUM `POST /api/jadibot` untuk mengetahui apakah nomor
+        bisa didaftarkan (format valid, belum terdaftar, slot tersedia, server online).
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -529,20 +523,19 @@ paths:
   /api/jadibot/status:
     get:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Status 1 bot / ringkasan semua bot
-      description: >-
-        Tanpa `?number=` → ringkasan (stats + slot). Dengan `?number=` → detail bot termasuk status pairing (kode
-        pairing, kedaluwarsa kode, percobaan).
+      description: Tanpa `?number=` → ringkasan (stats + slot). Dengan `?number=`
+        → detail bot termasuk status pairing (kode pairing, kedaluwarsa kode, percobaan).
       parameters:
-        - name: number
-          in: query
-          required: false
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: false
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -563,20 +556,20 @@ paths:
                     attempts: 1
                     maxAttempts: 5
                   serverOnline: true
-        '401': &ref_0
+        '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': &ref_1
+        '429':
           $ref: '#/components/responses/RateLimited'
   /api/jadibot:
     post:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Buat jadibot baru (setelah pembeli lunas di website)
-      description: >-
-        Membuat instance jadibot + mengembalikan kode pairing untuk dimasukkan di WhatsApp. Panggil `GET
-        /api/jadibot/check` dulu untuk validasi nomor. Slot penuh → 409, bot utama offline → 503.
+      description: Membuat instance jadibot + mengembalikan kode pairing untuk dimasukkan
+        di WhatsApp. Panggil `GET /api/jadibot/check` dulu untuk validasi nomor. Slot
+        penuh → 409, bot utama offline → 503.
       requestBody:
         required: true
         content:
@@ -584,7 +577,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -615,7 +608,8 @@ paths:
                 $ref: '#/components/schemas/Success'
               example:
                 success: true
-                message: Jadibot +6281234567890 dibuat (30 hari). Masukkan kode pairing di WhatsApp (berlaku ±60 detik).
+                message: Jadibot +6281234567890 dibuat (30 hari). Masukkan kode pairing
+                  di WhatsApp (berlaku ±60 detik).
                 data:
                   number: '6281234567890'
                   package: 1 Bulan
@@ -624,9 +618,9 @@ paths:
                   expired: 1769294400000
                   pairingCode: ABCD-1234
                   pairingSteps:
-                    - Buka WhatsApp di nomor bot
-                    - Menu > Perangkat Tertaut > Tautkan dengan Nomor Telepon
-                    - Masukkan kode pairing
+                  - Buka WhatsApp di nomor bot
+                  - Menu > Perangkat Tertaut > Tautkan dengan Nomor Telepon
+                  - Masukkan kode pairing
         '400':
           description: Nomor tidak valid.
           content:
@@ -635,9 +629,11 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 success: false
-                message: Field "number" wajib (nomor WA yang mau jadi bot, format 628xxxxxxxxxx).
+                message: Field "number" wajib (nomor WA yang mau jadi bot, format
+                  628xxxxxxxxxx).
                 code: VALIDATION
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '409':
           description: Slot jadibot penuh.
           content:
@@ -648,7 +644,8 @@ paths:
                 success: false
                 message: Slot jadibot penuh (maksimal 50).
                 code: SLOT_FULL
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '503':
           description: Fitur nonaktif / server bot offline.
           content:
@@ -661,9 +658,10 @@ paths:
                 code: FEATURE_DISABLED
     delete:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Hapus jadibot permanen
-      description: Menghapus instance + session + aset. Data bisnis diarsipkan sesuai retention. Body boleh JSON.
+      description: Menghapus instance + session + aset. Data bisnis diarsipkan sesuai
+        retention. Body boleh JSON.
       requestBody:
         required: true
         content:
@@ -671,7 +669,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -689,18 +687,21 @@ paths:
                 $ref: '#/components/schemas/Success'
               example:
                 success: true
-                message: Jadibot +6281234567890 dihapus permanen (data bisnis diarsipkan sesuai retention).
+                message: Jadibot +6281234567890 dihapus permanen (data bisnis diarsipkan
+                  sesuai retention).
                 data:
                   number: '6281234567890'
                   deleted: true
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/extend:
     post:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Perpanjang masa aktif jadibot
       requestBody:
         required: true
@@ -709,7 +710,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -741,16 +742,19 @@ paths:
                   status: active
                   expired: 1771886400000
                   expiredInDays: 60
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/pairing:
     post:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Reset & minta kode pairing baru
-      description: Menghapus session lama instance lalu membuat kode pairing baru (re-pair).
+      description: Menghapus session lama instance lalu membuat kode pairing baru
+        (re-pair).
       requestBody:
         required: true
         content:
@@ -758,7 +762,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -781,14 +785,16 @@ paths:
                   status: pending_pairing
                   pairingCode: ABCD-1234
                   expiresAt: 1766712090000
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/start:
     post:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Jalankan instance bot
       requestBody:
         required: true
@@ -797,7 +803,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -819,14 +825,16 @@ paths:
                   number: '6281234567890'
                   status: pending_pairing
                   pairingCode: ABCD-1234
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/stop:
     post:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Hentikan instance bot (masa aktif tetap jalan)
       requestBody:
         required: true
@@ -835,7 +843,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -857,14 +865,16 @@ paths:
                   number: '6281234567890'
                   status: stopped
                   expired: 1769294400000
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/restart:
     post:
       tags:
-        - Jadibot
+      - Jadibot
       summary: Restart instance (stop + start force)
       requestBody:
         required: true
@@ -873,7 +883,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -895,25 +905,28 @@ paths:
                   number: '6281234567890'
                   status: pending_pairing
                   pairingCode: ABCD-1234
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/profile:
     get:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Profil & konfigurasi lengkap 1 bot
-      description: Identitas, settings, mode, kredensial (ter-mask), runtime, pairing & statistik. Untuk dashboard pembeli.
+      description: Identitas, settings, mode, kredensial (ter-mask), runtime, pairing
+        & statistik. Untuk dashboard pembeli.
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -936,24 +949,26 @@ paths:
                   credentials:
                     cpanel:
                       BASE: https://panel.example.com
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/settings:
     get:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Baca semua pengaturan per-instance
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -969,20 +984,22 @@ paths:
                     autoRead: true
                     anticall: true
                     prefix: true
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Ubah pengaturan per-instance
-      description: >-
-        Hanya key whitelisted: `autoRead, autoswview, anticall, markOnlineOnConnect, isRamadhan` (boolean),
-        `botDestination` (group/private/both), `prefix` (boolean), `prefix_custom` (array karakter), `idch` (ID/link
-        saluran), `sewabot` `{enabled, packages[], bonusPremiumMinDays}`, `premium` `{enabled, packages[]}`, `payment`
-        `{QRIS, DANA, GOPAY, ...}` metode bebas, `thumbnail` (media), `mess` & `singlemess` (teks). Kirim `null` untuk
-        reset ke config global.
+      description: 'Hanya key whitelisted: `autoRead, autoswview, anticall, markOnlineOnConnect,
+        isRamadhan` (boolean), `botDestination` (group/private/both), `prefix` (boolean),
+        `prefix_custom` (array karakter), `idch` (ID/link saluran), `sewabot` `{enabled,
+        packages[], bonusPremiumMinDays}`, `premium` `{enabled, packages[]}`, `payment`
+        `{QRIS, DANA, GOPAY, ...}` metode bebas, `thumbnail` (media), `mess` & `singlemess`
+        (teks). Kirim `null` untuk reset ke config global.'
       requestBody:
         required: true
         content:
@@ -990,8 +1007,8 @@ paths:
             schema:
               type: object
               required:
-                - number
-                - settings
+              - number
+              - settings
               properties:
                 number:
                   type: string
@@ -1026,16 +1043,19 @@ paths:
                     anticall: false
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/identity:
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Ubah identitas bot (nama, bio, packname, dll)
-      description: Nama/bio langsung diterapkan bila bot online. `null` = reset ke default.
+      description: Nama/bio langsung diterapkan bila bot online. `null` = reset ke
+        default.
       requestBody:
         required: true
         content:
@@ -1043,8 +1063,8 @@ paths:
             schema:
               type: object
               required:
-                - number
-                - identity
+              - number
+              - identity
               properties:
                 number:
                   type: string
@@ -1096,14 +1116,16 @@ paths:
                     bio: Bot sewa murah
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/mode:
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Set mode public / self
       requestBody:
         required: true
@@ -1112,8 +1134,8 @@ paths:
             schema:
               type: object
               required:
-                - number
-                - mode
+              - number
+              - mode
               properties:
                 number:
                   type: string
@@ -1123,8 +1145,8 @@ paths:
                 mode:
                   type: string
                   enum:
-                    - public
-                    - self
+                  - public
+                  - self
             example:
               number: '6281234567890'
               mode: self
@@ -1142,18 +1164,19 @@ paths:
                   mode: self
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/profile-picture:
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Ganti foto profil bot
-      description: >-
-        Sumber gambar: `imageUrl` (http/https, maks 5MB, content-type harus image/*) ATAU `imageBase64` (base64 /
-        data-URI).
+      description: 'Sumber gambar: `imageUrl` (http/https, maks 5MB, content-type
+        harus image/*) ATAU `imageBase64` (base64 / data-URI).'
       requestBody:
         required: true
         content:
@@ -1161,7 +1184,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -1191,25 +1214,27 @@ paths:
                   sizeKB: 88
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/credentials:
     get:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Baca kredensial bot (ter-MASK)
       description: Nilai sensitif selalu disamarkan (PLTA → `xxxx****xx`).
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -1225,17 +1250,19 @@ paths:
                     cpanel:
                       BASE: https://panel.example.com
                       PLTA: ptla****zx
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: 'Simpan kredensial bot (kategori: cpanel)'
-      description: >-
-        Kategori `cpanel` — dipakai command `.createserver`/`.panel` milik bot itu. `null` menghapus kategori. Tidak ada
-        fitur pembayaran di API ini; nilai tidak pernah ditampilkan utuh (selalu di-mask).
+      description: Kategori `cpanel` — dipakai command `.createserver`/`.panel` milik
+        bot itu. `null` menghapus kategori. Tidak ada fitur pembayaran di API ini;
+        nilai tidak pernah ditampilkan utuh (selalu di-mask).
       requestBody:
         required: true
         content:
@@ -1243,8 +1270,8 @@ paths:
             schema:
               type: object
               required:
-                - number
-                - credentials
+              - number
+              - credentials
               properties:
                 number:
                   type: string
@@ -1300,8 +1327,8 @@ paths:
                               price:
                                 type: number
                       required:
-                        - BASE
-                        - PLTA
+                      - BASE
+                      - PLTA
             example:
               number: '6281234567890'
               credentials:
@@ -1325,24 +1352,26 @@ paths:
                       PLTA: ptla****et
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/messages:
     get:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Baca teks bot per-instance (mess & singlemess)
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -1358,17 +1387,18 @@ paths:
                     payment: Teks bayar custom
                   singlemess:
                     open_grub: Grup dibuka
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Ganti teks bot per-instance
-      description: >-
-        Key `mess`/`singlemess` bebas (welcome, payment, wait, error, owner, open_grub, close_grub, dll). `null` pada
-        key = reset.
+      description: Key `mess`/`singlemess` bebas (welcome, payment, wait, error, owner,
+        open_grub, close_grub, dll). `null` pada key = reset.
       requestBody:
         required: true
         content:
@@ -1376,8 +1406,8 @@ paths:
             schema:
               type: object
               required:
-                - number
-                - messages
+              - number
+              - messages
               properties:
                 number:
                   type: string
@@ -1418,32 +1448,34 @@ paths:
                   singlemess: null
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Reset teks bot ke default
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
-        - name: key
-          in: query
-          required: false
-          schema:
-            type: string
-            enum:
-              - mess
-              - singlemess
-          description: Reset sebagian. Kosong = reset semua.
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
+      - name: key
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - mess
+          - singlemess
+        description: Reset sebagian. Kosong = reset semua.
       responses:
         '200':
           description: OK
@@ -1456,24 +1488,26 @@ paths:
                 data:
                   number: '6281234567890'
                   reset: all
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/media:
     get:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Baca media/thumbnail bot (per-instance)
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -1488,21 +1522,23 @@ paths:
                   media:
                     welcome: https://bot.example.com/api/assets/6281234567890/lk3j1x-a1b2.jpg
                     imagemenu:
-                      - https://...
+                    - https://...
                     audio: []
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Ganti media/thumbnail/audio bot
-      description: >-
-        Key scalar: `welcome, register, game_over, start_game, timeout_game`. Key array (maks 20): `imagereply,
-        imagemenu, audio`. Nilai tiap item: URL http(s) langsung, base64, data-URI, atau `{url}` / `{base64}`.
-        Base64/data-URI otomatis diupload ke server bot → menjadi URL `/api/assets/...`. Nilai `""` menghapus key.
-        Gambar maks ~5MB, audio/video maks 10MB.
+      description: 'Key scalar: `welcome, register, game_over, start_game, timeout_game`.
+        Key array (maks 20): `imagereply, imagemenu, audio`. Nilai tiap item: URL
+        http(s) langsung, base64, data-URI, atau `{url}` / `{base64}`. Base64/data-URI
+        otomatis diupload ke server bot → menjadi URL `/api/assets/...`. Nilai `""`
+        menghapus key. Gambar maks ~5MB, audio/video maks 10MB.'
       requestBody:
         required: true
         content:
@@ -1510,8 +1546,8 @@ paths:
             schema:
               type: object
               required:
-                - number
-                - media
+              - number
+              - media
               properties:
                 number:
                   type: string
@@ -1520,11 +1556,12 @@ paths:
                   description: Nomor WhatsApp bot jadibot (format 628xxxxxxxxxx).
                 media:
                   type: object
-                  description: 'Key diizinkan: welcome, register, game_over, start_game, timeout_game, imagereply, imagemenu, audio.'
+                  description: 'Key diizinkan: welcome, register, game_over, start_game,
+                    timeout_game, imagereply, imagemenu, audio.'
                   example:
                     welcome: https://cdn.example.com/welcome.jpg
                     audio:
-                      - https://cdn.example.com/sfx.mp3
+                    - https://cdn.example.com/sfx.mp3
             example:
               number: '6281234567890'
               media:
@@ -1544,23 +1581,25 @@ paths:
                     welcome: https://cdn.example.com/welcome.jpg
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Reset semua media bot ke default
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -1572,27 +1611,28 @@ paths:
                 success: true
                 data:
                   number: '6281234567890'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/payment:
     get:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Baca info pembayaran MANUAL bot (QRIS/DANA/GOPAY/dll)
-      description: >-
-        settings.payment milik instance — dipakai command addpay/listpay & tampilan store bot. Ini bukan payment
-        gateway.
+      description: settings.payment milik instance — dipakai command addpay/listpay
+        & tampilan store bot. Ini bukan payment gateway.
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -1606,16 +1646,19 @@ paths:
                   number: '6281234567890'
                   payment:
                     QRIS: https://cdn.example.com/qris.png
-                    DANA: '08123456789'
-        '401': *ref_0
+                    DANA: 08123456789
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Ganti info pembayaran manual bot
-      description: Nama metode bebas (QRIS, DANA, GOPAY, MANDIRI, ...). Nilai `""` menghapus metode itu.
+      description: Nama metode bebas (QRIS, DANA, GOPAY, MANDIRI, ...). Nilai `""`
+        menghapus metode itu.
       requestBody:
         required: true
         content:
@@ -1623,8 +1666,8 @@ paths:
             schema:
               type: object
               required:
-                - number
-                - payment
+              - number
+              - payment
               properties:
                 number:
                   type: string
@@ -1639,7 +1682,7 @@ paths:
               number: '6281234567890'
               payment:
                 QRIS: https://cdn.example.com/qris.png
-                DANA: '08123456789'
+                DANA: 08123456789
       responses:
         '200':
           description: OK
@@ -1653,26 +1696,28 @@ paths:
                   number: '6281234567890'
                   payment:
                     QRIS: https://cdn.example.com/qris.png
-                    DANA: '08123456789'
+                    DANA: 08123456789
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Reset info pembayaran bot
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -1684,24 +1729,26 @@ paths:
                 success: true
                 data:
                   number: '6281234567890'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/packages:
     get:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Baca paket sewabot & premium milik instance
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -1716,22 +1763,24 @@ paths:
                   sewabot:
                     enabled: true
                     packages:
-                      - name: 1 Bulan
-                        price: 10000
-                        days: 30
+                    - name: 1 Bulan
+                      price: 10000
+                      days: 30
                   premium:
                     enabled: true
                     packages:
-                      - name: 1 Bulan
-                        price: 5000
-                        days: 30
-        '401': *ref_0
+                    - name: 1 Bulan
+                      price: 5000
+                      days: 30
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Set paket sewabot / premium milik instance
       requestBody:
         required: true
@@ -1740,9 +1789,9 @@ paths:
             schema:
               type: object
               required:
-                - number
-                - type
-                - packages
+              - number
+              - type
+              - packages
               properties:
                 number:
                   type: string
@@ -1752,8 +1801,8 @@ paths:
                 type:
                   type: string
                   enum:
-                    - sewabot
-                    - premium
+                  - sewabot
+                  - premium
                 packages:
                   type: array
                   items:
@@ -1767,9 +1816,9 @@ paths:
               number: '6281234567890'
               type: premium
               packages:
-                - name: 1 Bulan
-                  price: 5000
-                  days: 30
+              - name: 1 Bulan
+                price: 5000
+                days: 30
               enabled: true
       responses:
         '200':
@@ -1785,29 +1834,31 @@ paths:
                   premium:
                     enabled: true
                     packages:
-                      - name: 1 Bulan
-                        price: 5000
-                        days: 30
+                    - name: 1 Bulan
+                      price: 5000
+                      days: 30
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/jadibot/owners:
     get:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Baca daftar owner bot
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
       responses:
         '200':
           description: OK
@@ -1821,14 +1872,16 @@ paths:
                   number: '6281234567890'
                   ownerJid: 6281234567890@s.whatsapp.net
                   owners:
-                    - '6281234567890'
-        '401': *ref_0
+                  - '6281234567890'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Jadibot - Konfigurasi
+      - Jadibot - Konfigurasi
       summary: Tambah / hapus owner bot
       requestBody:
         required: true
@@ -1837,8 +1890,8 @@ paths:
             schema:
               type: object
               required:
-                - number
-                - owner
+              - number
+              - owner
               properties:
                 number:
                   type: string
@@ -1848,8 +1901,8 @@ paths:
                 action:
                   type: string
                   enum:
-                    - add
-                    - remove
+                  - add
+                  - remove
                   default: add
                 owner:
                   type: string
@@ -1871,29 +1924,33 @@ paths:
                 data:
                   number: '6281234567890'
                   owners:
-                    - '6281234567890'
-                    - '6289876543210'
+                  - '6281234567890'
+                  - '6289876543210'
         '400':
           $ref: '#/components/responses/Validation'
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/sewabot/list:
     get:
       tags:
-        - Sewabot
+      - Sewabot
       summary: Daftar semua sewa aktif
-      description: Semua sewa bot utama, atau milik instance jadibot tertentu lewat ?instance=.
+      description: Semua sewa bot utama, atau milik instance jadibot tertentu lewat
+        ?instance=.
       parameters:
-        - name: instance
-          in: query
-          required: false
-          description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6285184112705'
+      - name: instance
+        in: query
+        required: false
+        description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data
+          milik instance itu; kosong = bot utama.
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6285184112705'
       responses:
         '200':
           description: OK
@@ -1907,12 +1964,13 @@ paths:
                   total: 1
                   instance: main
                   sewa:
-                    - groupJid: 120363012345678901@g.us
-                      groupName: Grup Saya
-                      expired: 1769294400000
-                      remainingDays: 30
-                      active: true
-        '401': *ref_0
+                  - groupJid: 120363012345678901@g.us
+                    groupName: Grup Saya
+                    expired: 1769294400000
+                    remainingDays: 30
+                    active: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Instance tidak ditemukan.
           content:
@@ -1923,22 +1981,24 @@ paths:
                 success: false
                 message: Jadibot +628xxx tidak ditemukan.
                 code: NOT_FOUND
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/sewabot/status:
     get:
       tags:
-        - Sewabot
+      - Sewabot
       summary: Cek status sewa 1 grup
       parameters:
-        - $ref: '#/components/parameters/GroupQuery'
-        - name: instance
-          in: query
-          required: false
-          description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6285184112705'
+      - $ref: '#/components/parameters/GroupQuery'
+      - name: instance
+        in: query
+        required: false
+        description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data
+          milik instance itu; kosong = bot utama.
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6285184112705'
       responses:
         '200':
           description: OK
@@ -1964,7 +2024,8 @@ paths:
                 success: false
                 message: Query ?group= wajib (jid grup, id grup, atau link invite).
                 code: VALIDATION
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Sewa tidak ditemukan.
           content:
@@ -1975,22 +2036,24 @@ paths:
                 success: false
                 message: Data sewa tidak ditemukan untuk grup tersebut.
                 code: NOT_FOUND
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/sewabot/packages:
     get:
       tags:
-        - Sewabot
+      - Sewabot
       summary: Pricelist paket sewabot
       description: Paket dari config global, atau milik instance jadibot lewat ?instance=.
       parameters:
-        - name: instance
-          in: query
-          required: false
-          description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6285184112705'
+      - name: instance
+        in: query
+        required: false
+        description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data
+          milik instance itu; kosong = bot utama.
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6285184112705'
       responses:
         '200':
           description: OK
@@ -2005,10 +2068,11 @@ paths:
                   enabled: true
                   bonusPremiumMinDays: 30
                   packages:
-                    - name: 1 Bulan
-                      price: 10000
-                      days: 30
-        '401': *ref_0
+                  - name: 1 Bulan
+                    price: 10000
+                    days: 30
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Instance tidak ditemukan.
           content:
@@ -2019,15 +2083,16 @@ paths:
                 success: false
                 message: Jadibot +628xxx tidak ditemukan.
                 code: NOT_FOUND
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/sewabot:
     post:
       tags:
-        - Sewabot
+      - Sewabot
       summary: Aktifkan sewa bot untuk grup (setelah lunas di website)
-      description: >-
-        Butuh `groupLink` (https://chat.whatsapp.com/xxx) ATAU `groupJid` (120363xxx@g.us). Bila via link dan bot belum
-        join, bot otomatis join grup. `instance` = nomor jadibot untuk sewa di bot itu.
+      description: Butuh `groupLink` (https://chat.whatsapp.com/xxx) ATAU `groupJid`
+        (120363xxx@g.us). Bila via link dan bot belum join, bot otomatis join grup.
+        `instance` = nomor jadibot untuk sewa di bot itu.
       requestBody:
         required: true
         content:
@@ -2035,7 +2100,7 @@ paths:
             schema:
               type: object
               required:
-                - days
+              - days
               properties:
                 groupLink:
                   type: string
@@ -2054,7 +2119,8 @@ paths:
                   type: string
                   pattern: ^628[0-9]{7,15}$
                   example: '6281234567890'
-                  description: Nomor bot jadibot (opsional) — sewa dicatat di bot itu.
+                  description: Nomor bot jadibot (opsional) — sewa dicatat di bot
+                    itu.
             example:
               groupLink: https://chat.whatsapp.com/AbCdEfGhIjKlMnOp
               days: 30
@@ -2085,10 +2151,13 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 success: false
-                message: Gagal mengenali grup dari input. Pastikan link/jid valid dan bot punya akses.
+                message: Gagal mengenali grup dari input. Pastikan link/jid valid
+                  dan bot punya akses.
                 code: GROUP_UNRESOLVED
-        '401': *ref_0
-        '429': *ref_1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '503':
           description: Fitur sewabot nonaktif.
           content:
@@ -2101,7 +2170,7 @@ paths:
                 code: FEATURE_DISABLED
     delete:
       tags:
-        - Sewabot
+      - Sewabot
       summary: 'Hapus sewa grup (opsional: bot keluar grup)'
       requestBody:
         required: true
@@ -2110,7 +2179,7 @@ paths:
             schema:
               type: object
               required:
-                - group
+              - group
               properties:
                 group:
                   type: string
@@ -2152,12 +2221,14 @@ paths:
                 success: false
                 message: Format grup tidak valid (harus 1203xxx@g.us).
                 code: VALIDATION
-        '401': *ref_0
-        '429': *ref_1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/sewabot/extend:
     post:
       tags:
-        - Sewabot
+      - Sewabot
       summary: Perpanjang masa sewa grup
       requestBody:
         required: true
@@ -2166,7 +2237,7 @@ paths:
             schema:
               type: object
               required:
-                - days
+              - days
               properties:
                 groupLink:
                   type: string
@@ -2214,24 +2285,28 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 success: false
-                message: Gagal mengenali grup. Kirim "groupJid" (1203xxx@g.us) atau "groupLink" valid.
+                message: Gagal mengenali grup. Kirim "groupJid" (1203xxx@g.us) atau
+                  "groupLink" valid.
                 code: VALIDATION
-        '401': *ref_0
-        '429': *ref_1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/premium/list:
     get:
       tags:
-        - Premium
+      - Premium
       summary: Daftar semua user premium
       parameters:
-        - name: instance
-          in: query
-          required: false
-          description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6285184112705'
+      - name: instance
+        in: query
+        required: false
+        description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data
+          milik instance itu; kosong = bot utama.
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6285184112705'
       responses:
         '200':
           description: OK
@@ -2245,10 +2320,11 @@ paths:
                   total: 2
                   instance: main
                   premium:
-                    - id: 6281234567890@s.whatsapp.net
-                      expired: 1769294400000
-                      status: active
-        '401': *ref_0
+                  - id: 6281234567890@s.whatsapp.net
+                    expired: 1769294400000
+                    status: active
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Instance tidak ditemukan.
           content:
@@ -2259,29 +2335,31 @@ paths:
                 success: false
                 message: Jadibot +628xxx tidak ditemukan.
                 code: NOT_FOUND
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/premium/status:
     get:
       tags:
-        - Premium
+      - Premium
       summary: Cek status premium 1 nomor
       parameters:
-        - name: number
-          in: query
-          required: true
-          description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6281234567890'
-        - name: instance
-          in: query
-          required: false
-          description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6285184112705'
+      - name: number
+        in: query
+        required: true
+        description: Nomor WhatsApp format 628xxxxxxxxxx (62 + nomor tanpa +/spasi).
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6281234567890'
+      - name: instance
+        in: query
+        required: false
+        description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data
+          milik instance itu; kosong = bot utama.
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6285184112705'
       responses:
         '200':
           description: OK
@@ -2307,22 +2385,25 @@ paths:
                 success: false
                 message: Query ?number= wajib (format 628xxxxxxxxxx).
                 code: VALIDATION
-        '401': *ref_0
-        '429': *ref_1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/premium/packages:
     get:
       tags:
-        - Premium
+      - Premium
       summary: Pricelist paket premium
       parameters:
-        - name: instance
-          in: query
-          required: false
-          description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data milik instance itu; kosong = bot utama.
-          schema:
-            type: string
-            pattern: ^628[0-9]{7,15}$
-            example: '6285184112705'
+      - name: instance
+        in: query
+        required: false
+        description: Nomor bot jadibot (628xxx). Bila diisi, operasi memakai data
+          milik instance itu; kosong = bot utama.
+        schema:
+          type: string
+          pattern: ^628[0-9]{7,15}$
+          example: '6285184112705'
       responses:
         '200':
           description: OK
@@ -2336,10 +2417,11 @@ paths:
                   instance: main
                   enabled: true
                   packages:
-                    - name: 1 Bulan
-                      price: 5000
-                      days: 30
-        '401': *ref_0
+                  - name: 1 Bulan
+                    price: 5000
+                    days: 30
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Instance tidak ditemukan.
           content:
@@ -2350,11 +2432,12 @@ paths:
                 success: false
                 message: Jadibot +628xxx tidak ditemukan.
                 code: NOT_FOUND
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/premium:
     post:
       tags:
-        - Premium
+      - Premium
       summary: Aktifkan premium untuk 1 nomor (setelah lunas di website)
       requestBody:
         required: true
@@ -2363,7 +2446,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -2381,7 +2464,8 @@ paths:
                   type: string
                   pattern: ^628[0-9]{7,15}$
                   example: '6281234567890'
-                  description: Nomor bot jadibot (opsional) — premium dicatat di bot itu.
+                  description: Nomor bot jadibot (opsional) — premium dicatat di bot
+                    itu.
             example:
               number: '6281234567890'
               days: 30
@@ -2412,11 +2496,13 @@ paths:
                 success: false
                 message: Field "number" wajib (format 628xxxxxxxxxx).
                 code: VALIDATION
-        '401': *ref_0
-        '429': *ref_1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Premium
+      - Premium
       summary: Hapus premium user
       requestBody:
         required: true
@@ -2425,7 +2511,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -2462,7 +2548,8 @@ paths:
                 success: false
                 message: Body butuh "number" (format 628xxx).
                 code: VALIDATION
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Premium tidak ditemukan.
           content:
@@ -2471,13 +2558,15 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 success: false
-                message: Premium +6281234567890 tidak ditemukan. Buat dulu lewat POST /api/premium.
+                message: Premium +6281234567890 tidak ditemukan. Buat dulu lewat POST
+                  /api/premium.
                 code: NOT_FOUND
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/premium/bulk:
     post:
       tags:
-        - Premium
+      - Premium
       summary: Aktifkan premium massal (maks 100 nomor)
       requestBody:
         required: true
@@ -2486,7 +2575,7 @@ paths:
             schema:
               type: object
               required:
-                - numbers
+              - numbers
               properties:
                 numbers:
                   type: array
@@ -2508,8 +2597,8 @@ paths:
                   description: Nomor bot jadibot (opsional).
             example:
               numbers:
-                - '6281234567890'
-                - '6289876543210'
+              - '6281234567890'
+              - '6289876543210'
               days: 30
       responses:
         '201':
@@ -2524,8 +2613,8 @@ paths:
                   days: 30
                   addedCount: 2
                   added:
-                    - '6281234567890'
-                    - '6289876543210'
+                  - '6281234567890'
+                  - '6289876543210'
                   skipped: []
                   instance: main
         '400':
@@ -2538,12 +2627,14 @@ paths:
                 success: false
                 message: Body butuh "numbers" (array nomor 628xxx, maks 100 per request).
                 code: VALIDATION
-        '401': *ref_0
-        '429': *ref_1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/premium/extend:
     post:
       tags:
-        - Premium
+      - Premium
       summary: Perpanjang premium user
       requestBody:
         required: true
@@ -2552,7 +2643,7 @@ paths:
             schema:
               type: object
               required:
-                - number
+              - number
               properties:
                 number:
                   type: string
@@ -2598,7 +2689,8 @@ paths:
                 success: false
                 message: Field "number" wajib (format 628xxxxxxxxxx).
                 code: VALIDATION
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Premium belum ada.
           content:
@@ -2607,37 +2699,39 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 success: false
-                message: Premium +6281234567890 tidak ditemukan. Buat dulu lewat POST /api/premium.
+                message: Premium +6281234567890 tidak ditemukan. Buat dulu lewat POST
+                  /api/premium.
                 code: NOT_FOUND
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/expired:
     get:
       tags:
-        - Expired
+      - Expired
       summary: Daftar layanan yang segera / sudah expired
-      description: >-
-        Filter jadibot / sewabot / premium yang expired dalam `days` hari ke depan. `remainingDays <= 0` berarti sudah
-        expired — cocok untuk halaman pengingat perpanjangan.
+      description: Filter jadibot / sewabot / premium yang expired dalam `days` hari
+        ke depan. `remainingDays <= 0` berarti sudah expired — cocok untuk halaman
+        pengingat perpanjangan.
       parameters:
-        - name: type
-          in: query
-          required: false
-          schema:
-            type: string
-            enum:
-              - jadibot
-              - sewabot
-              - premium
-          description: Kosong = semua tipe.
-        - name: days
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-            maximum: 365
-            default: 7
-          description: Jendela hari ke depan.
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - jadibot
+          - sewabot
+          - premium
+        description: Kosong = semua tipe.
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 365
+          default: 7
+        description: Jendela hari ke depan.
       responses:
         '200':
           description: OK
@@ -2649,20 +2743,21 @@ paths:
                 success: true
                 data:
                   windowDays: 7
-                  meaning: remainingDays <= 0 berarti sudah expired; 1-7 berarti segera habis.
+                  meaning: remainingDays <= 0 berarti sudah expired; 1-7 berarti segera
+                    habis.
                   total: 2
                   jadibot:
-                    - number: '6281234567890'
-                      package: 1 Bulan
-                      status: active
-                      remainingDays: 3
+                  - number: '6281234567890'
+                    package: 1 Bulan
+                    status: active
+                    remainingDays: 3
                   sewabot:
-                    - groupJid: 120363012345678901@g.us
-                      groupName: Grup Saya
-                      remainingDays: 0
+                  - groupJid: 120363012345678901@g.us
+                    groupName: Grup Saya
+                    remainingDays: 0
                   premium:
-                    - number: '6281111111111'
-                      remainingDays: 5
+                  - number: '6281111111111'
+                    remainingDays: 5
         '400':
           description: Tipe tidak valid.
           content:
@@ -2673,12 +2768,14 @@ paths:
                 success: false
                 message: 'Query ?type= hanya boleh: jadibot, sewabot, atau premium.'
                 code: VALIDATION
-        '401': *ref_0
-        '429': *ref_1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/plugins/list:
     get:
       tags:
-        - Plugins
+      - Plugins
       summary: Daftar semua plugin bot
       responses:
         '200':
@@ -2692,26 +2789,28 @@ paths:
                 data:
                   total: 300
                   plugins:
-                    - name: ping
-                      category: main
-                      commands:
-                        - ping
-                      isOwner: false
-        '401': *ref_0
-        '429': *ref_1
+                  - name: ping
+                    category: main
+                    commands:
+                    - ping
+                    isOwner: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/plugins/{name}:
     get:
       tags:
-        - Plugins
+      - Plugins
       summary: Detail 1 plugin
       parameters:
-        - name: name
-          in: path
-          required: true
-          schema:
-            type: string
-          example: ping
-          description: Nama plugin (lowercase).
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+        example: ping
+        description: Nama plugin (lowercase).
       responses:
         '200':
           description: OK
@@ -2725,10 +2824,11 @@ paths:
                   name: ping
                   category: main
                   commands:
-                    - ping
+                  - ping
                   description: Cek latency
                   isOwner: false
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Plugin tidak ditemukan.
           content:
@@ -2739,18 +2839,19 @@ paths:
                 success: false
                 message: Plugin tidak ditemukan
                 code: NOT_FOUND
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/plugins:
     post:
       tags:
-        - Plugins
+      - Plugins
       summary: Upload plugin baru (khusus owner)
-      description: >-
-        Butuh header `X-Owner-Token` = config.api.ownerToken. Kode plugin di-scan: beberapa pattern terlarang
-        (child_process, process.exit, akses config.apikey.key, config.cpanel.PLTA) otomatis ditolak.
+      description: 'Butuh header `X-Owner-Token` = config.api.ownerToken. Kode plugin
+        di-scan: beberapa pattern terlarang (child_process, process.exit, akses config.apikey.key,
+        config.cpanel.PLTA) otomatis ditolak.'
       security:
-        - ApiKeyAuth: []
-          OwnerToken: []
+      - ApiKeyAuth: []
+        OwnerToken: []
       requestBody:
         required: true
         content:
@@ -2758,9 +2859,9 @@ paths:
             schema:
               type: object
               required:
-                - category
-                - name
-                - code
+              - category
+              - name
+              - code
               properties:
                 category:
                   type: string
@@ -2771,15 +2872,13 @@ paths:
                   example: mycommand
                 code:
                   type: string
-                  example: >-
-                    module.exports = { name: "mycommand", commands: ["mycommand"], async execute({ m }) {
-                    m.reply("hai"); } };
+                  example: 'module.exports = { name: "mycommand", commands: ["mycommand"],
+                    async execute({ m }) { m.reply("hai"); } };'
             example:
               category: main
               name: mycommand
-              code: >-
-                module.exports = { name: "mycommand", commands: ["mycommand"], async execute({ m }) { m.reply("hai"); }
-                };
+              code: 'module.exports = { name: "mycommand", commands: ["mycommand"],
+                async execute({ m }) { m.reply("hai"); } };'
       responses:
         '201':
           description: Plugin terupload.
@@ -2802,7 +2901,8 @@ paths:
                 success: false
                 message: Body butuh { category, name, code }
                 code: UPLOAD_FAILED
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '403':
           description: Owner token salah / belum di-set.
           content:
@@ -2811,7 +2911,8 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 success: false
-                message: Upload plugin via API dinonaktifkan. Set config.api.ownerToken & kirim via X-Owner-Token header.
+                message: Upload plugin via API dinonaktifkan. Set config.api.ownerToken
+                  & kirim via X-Owner-Token header.
                 code: FORBIDDEN
         '422':
           description: Kode plugin ditolak.
@@ -2823,14 +2924,15 @@ paths:
                 success: false
                 message: 'Plugin code rejected: Pattern terlarang terdeteksi'
                 code: PLUGIN_REJECTED
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Plugins
+      - Plugins
       summary: Hapus plugin (khusus owner)
       security:
-        - ApiKeyAuth: []
-          OwnerToken: []
+      - ApiKeyAuth: []
+        OwnerToken: []
       requestBody:
         required: true
         content:
@@ -2838,8 +2940,8 @@ paths:
             schema:
               type: object
               required:
-                - category
-                - name
+              - category
+              - name
               properties:
                 category:
                   type: string
@@ -2872,7 +2974,8 @@ paths:
                 success: false
                 message: Body butuh { category, name }
                 code: DELETE_FAILED
-        '401': *ref_0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '403':
           description: Owner token salah / belum di-set.
           content:
@@ -2883,4 +2986,19 @@ paths:
                 success: false
                 message: Forbidden
                 code: FORBIDDEN
-        '429': *ref_1
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /openapi.json:
+    get:
+      tags:
+      - Publik
+      summary: Spesifikasi OpenAPI 3.0.3 (dokumen ini)
+      description: File OpenAPI JSON situs dokumentasi ini — selalu diambil dari domain
+        yang terlihat di address bar, bukan dari server bot. Tanpa API key.
+      security: []
+      responses:
+        '200':
+          description: Dokumen OpenAPI JSON.
+      servers: &id001
+      - url: /
+    servers: *id001

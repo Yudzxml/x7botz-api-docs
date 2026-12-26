@@ -14,12 +14,8 @@
   },
   "servers": [
     {
-      "url": "https://nokohost.eu.cc",
-      "description": "Website produksi (CORS di-allow untuk domain ini)"
-    },
-    {
       "url": "http://localhost:25000",
-      "description": "Server lokal (default config.api.port = 25000)"
+      "description": "Server lokal (default config.api.port = 25000) — pakai server lain? isi Base URL di panel atas"
     }
   ],
   "tags": [
@@ -468,21 +464,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/openapi.json": {
-      "get": {
-        "tags": [
-          "Publik"
-        ],
-        "summary": "Spesifikasi OpenAPI 3.0.3 (dokumen ini)",
-        "description": "Spesifikasi OpenAPI lengkap — bisa dipakai Swagger UI / Postman / code generator. Tanpa API key.",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Dokumen OpenAPI JSON."
           }
         }
       }
@@ -4350,6 +4331,31 @@
           }
         }
       }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": [
+          "Publik"
+        ],
+        "summary": "Spesifikasi OpenAPI 3.0.3 (dokumen ini)",
+        "description": "File OpenAPI JSON situs dokumentasi ini — selalu diambil dari domain yang terlihat di address bar, bukan dari server bot. Tanpa API key.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Dokumen OpenAPI JSON."
+          }
+        },
+        "servers": [
+          {
+            "url": "/"
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "/"
+        }
+      ]
     }
   }
 }
